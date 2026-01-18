@@ -1,40 +1,60 @@
-function statement (invoice,plays) {
+function statement(invoice, plays) {
   let totalAmount = 0;
   let volumeCredits = 0;
-  const format = new Intl.NumberFormat("en-US",
-    { style: "currency", currency: "USD",
-      minimumFractionDigits: 2}).format;
+  let result = `Statement for ${invoice.customer}\n`;
+  const format = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+  }).format;
 
   for (let perf of invoice.performances) {
     const play = plays[perf.playID];
-    let thisAmount = 0;
+    //(FUNCAO EXTRAIDA AQUI)
+    let thisAmount = amountFor(perf, play)
+
+    // soma créditos por volume
+    volumeCredits += Math.max(perf.audience - 30, 0);
+    // soma um crédito extra para cada dez espectadores de comédia
+    if ("comedy" === play.type) volumeCredits += Math.floor(perf.audience / 5);
+
+    // exibe a linha para esta requisição
+    result += `${play.name}:${format(thisAmount / 100)}(${perf.audience} seats)\n`;
+    totalAmount += thisAmount;
+  }
+  result += `Amount owed is ${format(totalAmount / 100)}\n`;
+  result += `You earned ${volumeCredits} credits\n`;
+  return result;
+
+  function amountFor(perf, play) {
+    let result = 0
     switch (play.type) {
       case "tragedy":
-        thisAmount = 40000;
+        result = 40000;
         if (perf.audience > 30) {
-          thisAmount += 1000*(perf.audience-30);
+          result += 1000 * (perf.audience - 30);
         }
         break;
       case "comedy":
-        thisAmount = 30000;
+        result = 30000;
         if (perf.audience > 20) {
-          thisAmount += 10000 + 500*(perf.audience-20);
+          result += 10000 + 500 * (perf.audience - 20);
         }
-        thisAmount += 300*perf.audience;
+        result += 300 * perf.audience;
         break;
       default:
         throw new Error(`unknown type: ${play.type}`);
     }
-    // soma créditos por volume
-    volumeCredits += Math.max(perf.audience-30,0);
-    // soma um crédito extra para cada dez espectadores de comédia
-    if ("comedy" === play.type) volumeCredits += Math.floor(perf.audience/5)
-
-    // exibe a linha para esta requisição
-    result += `${play.name}:${format(thisAmount/100)}(${perf.audience} seats)\n`;
-    totalAmount += thisAmount;
+    return result
   }
-  result += `Amount owed is ${format(totalAmount/100)}\n`;
-  result += `You earned ${volumeCredits} credits\n`;
-  return result;
 }
+
+const fs = require("fs");
+
+const invoicesRaw = fs.readFileSync("./invoices.json", "utf-8");
+const playsRaw = fs.readFileSync("./plays.json", "utf-8");
+
+const invoices = JSON.parse(invoicesRaw);
+const plays = JSON.parse(playsRaw);
+
+console.log(statement(invoices[0], plays));
