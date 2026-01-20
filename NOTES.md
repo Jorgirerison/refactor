@@ -1,4 +1,14 @@
-# Extrair função (Extract Function)
+- Glossário:
+  # 1. Extrair função (Extract Function)
+  ## Procedimento
+  ### Exemplos Práticos e Cenários
+  # 2. Substituir variável temporária por consulta (Replace Temp with Query)
+  ## Procedimento
+  ### Exemplos Práticos e Cenários
+
+---
+
+# 1. Extrair função (Extract Function)
 
 - primeiro passo da refatoração do capítulo 1
 - **definição**: extrair um pedaço de código que tem um escopo ligeiramente diferente e caracteristico do comportamento original da função, e assim sendo fazer uma função própria para esse pedaço.
@@ -299,3 +309,80 @@ function calculateOutstanding(invoice) {
 ```
 
 ---
+
+# 2. Substituir variável temporária por consulta (Replace Temp with Query)
+
+essa refatoração é essencial se estivermos dentro de uma classe, pois com ela usamos métodos específicos afim de usarmos valores fixos, pois assim não precisaremos mais passar variáveis `let varAntiga = ...` e sim chamaremos apenas o método onde quer que usarmos a função `this.chamaVariavel`.
+
+## Procedimento
+
+1. Verifique se a variável é fixa e não gera um valor diferente;
+2. Se a variável não é apenas p/leitura, mas pode ser, faça a ser;
+3. Teste;
+4. Extraia para uma função;
+5. Teste;
+6. `Internalize` a variável para **remover a variável temporária**
+
+### Exemplos Práticos e Cenários
+
+```javascript
+// class Order...
+  constructor(quantity, item) {
+    this._quantity = quantity;
+    this._item = item;
+  }
+
+  get price() {
+    var basePrice = this._quantity * this._item.price;
+    var discountFactor = 0.98;
+    if (basePrice > 1000) discountFactor -= 0.03;
+    return basePrice * discountFactor;
+  }
+}
+```
+
+objetivo é fazer `basePrice` e `discountFactor` por métodos.
+
+`basePrice` agora é constante, verifico e testo. Após isso extraio o lado direito da atribuição para um método de leitura:
+
+```javascript
+  get price() {
+    const basePrice = this.BasePrice;
+  }
+  get basePrice() {
+    return this._quantity * this._item.price;
+  }
+```
+
+testo e aplico a `internalizar` variável.
+
+```javascript
+  get price() {
+    // antes
+    // const basePrice = this.BasePrice;
+    var discountFactor = 0.98;
+    if (this.basePrice > 1000) discountFactor -= 0.03;
+    return this.basePrice * discountFactor;
+  }
+  get basePrice() {
+    return this._quantity * this._item.price;
+  }
+```
+
+agora repito com `discountFactor`:
+
+```javascript
+  get price() {
+    // antes
+    // const discountFactor = this.discountFactor;
+    return this.basePrice * this.discountFactor;
+  }
+  get basePrice() {
+    return this._quantity * this._item.price;
+  }
+  get discountFactor() {
+    var discountFactor = 0.98;
+    if (this.basePrice > 1000) discountFactor -= 0.03;
+    return discountFactor
+  }
+```
